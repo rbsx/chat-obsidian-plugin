@@ -1,7 +1,7 @@
 {
-	"name": "obsidian-sample-plugin",
+	"name": "obsidian-claude",
 	"version": "1.0.0",
-	"description": "This is a sample plugin for Obsidian (https://obsidian.md)",
+	"description": "Chat with Claude AI using your Obsidian vault as context",
 	"main": "main.js",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
