@@ -237,6 +237,23 @@ export class ChatView extends ItemView {
 				text: `Context: ${message.contextNotes.join(', ')}`,
 			});
 		}
+
+		// Add action buttons for assistant messages
+		if (message.role === 'assistant' && !message.error) {
+			const actionsEl = messageEl.createDiv({ cls: 'claude-message-actions' });
+
+			// Copy button
+			const copyBtn = actionsEl.createEl('button', {
+				cls: 'claude-message-action-btn',
+				attr: { 'aria-label': 'Copy message' },
+			});
+			setIcon(copyBtn, 'copy');
+			copyBtn.addEventListener('click', () => {
+				navigator.clipboard.writeText(message.content).then(() => {
+					new Notice('Copied to clipboard!');
+				});
+			});
+		}
 	}
 
 	private renderInputArea(container: HTMLElement): void {
