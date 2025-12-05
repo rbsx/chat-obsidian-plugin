@@ -8,6 +8,12 @@ import {
 } from '../types';
 import { API_VERSION } from '../utils/constants';
 
+export interface ClaudeModel {
+	id: string;
+	name: string;
+	created_at?: string;
+}
+
 export class ClaudeClient {
 	private settings: ClaudePluginSettings;
 	private abortController: AbortController | null = null;
@@ -104,87 +110,23 @@ export class ClaudeClient {
 		onComplete: () => void,
 		onError: (error: Error) => void
 	): Promise<void> {
-		const endpoint = `${this.settings.apiEndpoint}/v1/messages`;
-
-		const requestBody: ClaudeAPIRequest = {
-			model: this.settings.model,
-			max_tokens: this.settings.maxTokens,
-			messages,
-			stream: true,
-		};
-
-		if (systemPrompt) {
-			requestBody.system = systemPrompt;
-		}
-
-		this.abortController = new AbortController();
-
+		// Use non-streaming requestUrl to avoid CORS/fetch issues in Obsidian
+		// Then simulate streaming by sending the full response
 		try {
-			const response = await fetch(endpoint, {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json',
-					'x-api-key': this.settings.apiKey,
-					'anthropic-version': API_VERSION,
-				},
-				body: JSON.stringify(requestBody),
-				signal: this.abortController.signal,
-			});
+			const response = await this.sendMessage(messages, systemPrompt);
 
-			if (!response.ok) {
-				const errorText = await response.text();
-				let errorMessage = `API error: ${response.status}`;
-				try {
-					const errorJson = JSON.parse(errorText);
-					errorMessage = errorJson?.error?.message || errorMessage;
-				} catch {
-					// Ignore JSON parse errors
-				}
-				throw new Error(errorMessage);
-			}
-
-			const reader = response.body?.getReader();
-			if (!reader) {
-				throw new Error('No response body');
-			}
-
-			const decoder = new TextDecoder();
-			let buffer = '';
-
-			while (true) {
-				const { done, value } = await reader.read();
-				if (done) break;
-
-				buffer += decoder.decode(value, { stream: true });
-				const lines = buffer.split('\n');
-				buffer = lines.pop() || '';
-
-				for (const line of lines) {
-					if (line.startsWith('data: ')) {
-						const data = line.slice(6);
-						if (data === '[DONE]') continue;
-
-						try {
-							const event = JSON.parse(data);
-							if (event.type === 'content_block_delta' && event.delta?.text) {
-								onChunk(event.delta.text);
-							}
-						} catch {
-							// Ignore JSON parse errors for individual events
-						}
-					}
-				}
+			// Simulate streaming by sending chunks
+			const chunkSize = 20;
+			for (let i = 0; i < response.length; i += chunkSize) {
+				const chunk = response.slice(i, i + chunkSize);
+				onChunk(chunk);
+				// Small delay to simulate streaming effect
+				await new Promise(resolve => setTimeout(resolve, 10));
 			}
 
 			onComplete();
 		} catch (error) {
-			if (error instanceof Error && error.name === 'AbortError') {
-				onComplete();
-				return;
-			}
 			onError(error instanceof Error ? error : new Error('Unknown error'));
-		} finally {
-			this.abortController = null;
 		}
 	}
 
@@ -202,5 +144,64 @@ export class ClaudeClient {
 				role: m.role,
 				content: m.content,
 			}));
+	}
+
+	async fetchAvailableModels(): Promise<ClaudeModel[]> {
+		if (!this.settings.apiKey) {
+			return [];
+		}
+
+		const endpoint = `${this.settings.apiEndpoint}/v1/models`;
+
+		const requestParams: RequestUrlParam = {
+			url: endpoint,
+			method: 'GET',
+			headers: {
+				'x-api-key': this.settings.apiKey,
+				'anthropic-version': API_VERSION,
+			},
+		};
+
+		try {
+			const response = await requestUrl(requestParams);
+
+			if (response.status !== 200) {
+				console.error('Failed to fetch models:', response.status);
+				return [];
+			}
+
+			const data = response.json;
+			const models: ClaudeModel[] = (data.data || [])
+				.filter((m: { id: string }) => m.id.startsWith('claude'))
+				.map((m: { id: string; display_name?: string; created_at?: string }) => ({
+					id: m.id,
+					name: m.display_name || this.formatModelName(m.id),
+					created_at: m.created_at,
+				}))
+				.sort((a: ClaudeModel, b: ClaudeModel) => {
+					// Sort by created_at descending (newest first)
+					if (a.created_at && b.created_at) {
+						return b.created_at.localeCompare(a.created_at);
+					}
+					return a.id.localeCompare(b.id);
+				});
+
+			return models;
+		} catch (error) {
+			console.error('Error fetching models:', error);
+			return [];
+		}
+	}
+
+	private formatModelName(modelId: string): string {
+		// Convert model ID to readable name
+		// e.g., "claude-sonnet-4-5-20250514" -> "Claude Sonnet 4.5"
+		return modelId
+			.replace('claude-', 'Claude ')
+			.replace(/-(\d+)-(\d+)-(\d{8})$/, ' $1.$2') // version with date
+			.replace(/-(\d+)-(\d{8})$/, ' $1') // version with date
+			.replace(/-(\d{8})$/, '') // just date
+			.replace(/-/g, ' ')
+			.replace(/\b\w/g, c => c.toUpperCase());
 	}
 }

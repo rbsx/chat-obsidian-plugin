@@ -1,10 +1,12 @@
-import { App, PluginSettingTab, Setting, Notice } from 'obsidian';
+import { App, PluginSettingTab, Setting, Notice, DropdownComponent } from 'obsidian';
 import { AVAILABLE_MODELS, DEFAULT_SETTINGS } from '../utils/constants';
 import { isValidApiKey } from '../utils/helpers';
+import { ClaudeModel } from '../api/claudeClient';
 import type ClaudePlugin from '../main';
 
 export class ClaudeSettingTab extends PluginSettingTab {
 	plugin: ClaudePlugin;
+	private cachedModels: ClaudeModel[] | null = null;
 
 	constructor(app: App, plugin: ClaudePlugin) {
 		super(app, plugin);
@@ -215,20 +217,69 @@ export class ClaudeSettingTab extends PluginSettingTab {
 	}
 
 	private displayModelSettings(containerEl: HTMLElement): void {
-		new Setting(containerEl)
+		const modelSetting = new Setting(containerEl)
 			.setName('Model')
-			.setDesc('Select which Claude model to use')
-			.addDropdown((dropdown) => {
-				AVAILABLE_MODELS.forEach((model) => {
-					dropdown.addOption(model.id, model.name);
-				});
-				dropdown
-					.setValue(this.plugin.settings.model)
-					.onChange(async (value) => {
-						this.plugin.settings.model = value;
-						await this.plugin.saveSettings();
-					});
+			.setDesc('Select which Claude model to use');
+
+		let modelDropdown: DropdownComponent;
+
+		modelSetting.addDropdown((dropdown) => {
+			modelDropdown = dropdown;
+			// Add fallback models initially
+			AVAILABLE_MODELS.forEach((model) => {
+				dropdown.addOption(model.id, model.name);
 			});
+			dropdown.setValue(this.plugin.settings.model);
+			dropdown.onChange(async (value) => {
+				this.plugin.settings.model = value;
+				await this.plugin.saveSettings();
+			});
+		});
+
+		modelSetting.addExtraButton((button) =>
+			button
+				.setIcon('refresh-cw')
+				.setTooltip('Refresh models from API')
+				.onClick(async () => {
+					if (!this.plugin.settings.apiKey) {
+						new Notice('Please enter an API key first');
+						return;
+					}
+
+					new Notice('Fetching available models...');
+					const models = await this.plugin.claudeClient.fetchAvailableModels();
+
+					if (models.length === 0) {
+						new Notice('Could not fetch models. Using defaults.');
+						return;
+					}
+
+					this.cachedModels = models;
+
+					// Clear and repopulate dropdown
+					const selectEl = modelDropdown.selectEl;
+					selectEl.empty();
+
+					models.forEach((model) => {
+						const option = selectEl.createEl('option', {
+							value: model.id,
+							text: model.name,
+						});
+						if (model.id === this.plugin.settings.model) {
+							option.selected = true;
+						}
+					});
+
+					// If current model not in list, select first one
+					if (!models.find(m => m.id === this.plugin.settings.model) && models.length > 0) {
+						this.plugin.settings.model = models[0].id;
+						modelDropdown.setValue(models[0].id);
+						await this.plugin.saveSettings();
+					}
+
+					new Notice(`Loaded ${models.length} models`);
+				})
+		);
 
 		new Setting(containerEl)
 			.setName('Max tokens')

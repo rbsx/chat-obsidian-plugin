@@ -8,12 +8,13 @@ export const DEFAULT_API_ENDPOINT = 'https://api.anthropic.com';
 export const API_VERSION = '2023-06-01';
 
 export const AVAILABLE_MODELS = [
-	{ id: 'claude-sonnet-4-20250514', name: 'Claude Sonnet 4' },
-	{ id: 'claude-opus-4-20250514', name: 'Claude Opus 4' },
-	{ id: 'claude-haiku-3-5-20241022', name: 'Claude 3.5 Haiku' },
+	{ id: 'claude-sonnet-4-5-20250514', name: 'Claude 4.5 Sonnet' },
+	{ id: 'claude-sonnet-4-20250514', name: 'Claude 4 Sonnet' },
+	{ id: 'claude-opus-4-20250514', name: 'Claude 4 Opus' },
+	{ id: 'claude-3-5-haiku-20241022', name: 'Claude 3.5 Haiku' },
 ] as const;
 
-export const DEFAULT_MODEL = 'claude-sonnet-4-20250514';
+export const DEFAULT_MODEL = 'claude-sonnet-4-5-20250514';
 
 export const DEFAULT_SETTINGS: ClaudePluginSettings = {
 	connectionType: 'api',
