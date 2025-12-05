@@ -544,3 +544,265 @@ A user should be able to:
 - **Token limits**: Track context size, warn when approaching limits
 - **Streaming**: Use streaming API for better UX on long responses
 - **Rate limits**: Implement backoff, show user-friendly messages
+
+---
+
+# Phase 11: Multi-Provider AI Model Support
+
+Add support for alternative AI providers beyond Claude, including OpenAI, Xai Grok, and others.
+
+## 11.1 Provider Architecture
+- [ ] Create provider abstraction layer (`src/api/providers/`)
+- [ ] Abstract interface for all AI providers
+- [ ] Support multiple concurrent provider configurations
+- [ ] Provider-specific API clients:
+  - `claudeProvider.ts` - Anthropic Claude API
+  - `openaiProvider.ts` - OpenAI GPT models
+  - `grokProvider.ts` - xAI Grok models
+  - `otherProviders.ts` - Future extensibility
+
+## 11.2 Settings UI Updates
+- [ ] Provider selection dropdown in settings
+- [ ] Separate API key fields for each provider
+- [ ] Model selector that updates based on selected provider
+- [ ] Connection test button for each provider
+- [ ] Provider status indicator (connected/disconnected)
+
+## 11.3 Model Configuration
+- [ ] Define available models per provider:
+  ```typescript
+  // claude
+  - claude-opus-4
+  - claude-sonnet-4
+  - claude-haiku-3
+
+  // openai
+  - gpt-4o
+  - gpt-4-turbo
+  - gpt-3.5-turbo
+
+  // grok
+  - grok-1
+  - grok-vision
+  ```
+- [ ] Store model endpoints and pricing info
+- [ ] Handle model availability/deprecation gracefully
+
+## 11.4 Chat Integration
+- [ ] Update `sendMessage()` to use selected provider
+- [ ] Handle provider-specific response formats
+- [ ] Unified error handling across providers
+- [ ] Streaming support for all providers
+- [ ] Token counting per provider
+
+## 11.5 API Client Refactoring
+- [ ] Extract common functionality to base client
+- [ ] Provider-specific implementations override base methods
+- [ ] Rate limiting per provider
+- [ ] API key validation per provider
+
+---
+
+# Phase 12: Release Preparation
+
+Prepare plugin for official Obsidian Community Plugin release.
+
+## 12.1 Repository & Manifest Setup
+- [ ] Verify `manifest.json` configuration:
+  - [ ] Unique plugin ID (no spaces, lowercase with hyphens)
+  - [ ] Accurate name and description
+  - [ ] Author and repo URLs
+  - [ ] Correct `minAppVersion`
+  - [ ] `isDesktopOnly` set appropriately
+- [ ] Update `versions.json` with current version
+- [ ] Ensure `.gitignore` excludes build artifacts properly
+- [ ] Add LICENSE file (MIT recommended)
+- [ ] Create comprehensive README.md with:
+  - [ ] Feature overview with screenshots
+  - [ ] Installation instructions (both manual and community)
+  - [ ] Setup guide (API key, MCP, each provider)
+  - [ ] Usage examples
+  - [ ] Troubleshooting section
+  - [ ] Contributing guidelines
+
+## 12.2 Build & Distribution Files
+- [ ] Build plugin to generate `main.js`
+- [ ] Ensure `styles.css` is properly included
+- [ ] Verify all source files are committed
+- [ ] Create GitHub release with:
+  - [ ] Version tag (e.g., `1.0.0`)
+  - [ ] Release notes with changelog
+  - [ ] Attach `main.js`, `manifest.json`, `styles.css`
+- [ ] Push to public GitHub repository
+
+## 12.3 Community Plugin Submission
+- [ ] Fork obsidianmd/obsidian-releases repository
+- [ ] Add plugin to `community-plugins.json`:
+  ```json
+  {
+    "id": "obsidian-claude",
+    "name": "Claude AI Plugin",
+    "author": "Your Name",
+    "description": "Chat with Claude AI using your Obsidian vault as context",
+    "repo": "https://github.com/username/obsidian-claude-mcp"
+  }
+  ```
+- [ ] Create PR against obsidianmd/obsidian-releases
+- [ ] Respond to review feedback
+- [ ] Once approved, plugin appears in Community Plugins browser
+
+## 12.4 Documentation & Help
+- [ ] Add inline help text in settings
+- [ ] Create CHANGELOG.md documenting:
+  - [ ] v1.0.0 features (vault context, chat, Claude API)
+  - [ ] v1.1.0 features (message actions: copy, insert, append, replace)
+  - [ ] v1.2.0 features (save as note, smart edits)
+  - [ ] Future roadmap
+- [ ] Add TROUBLESHOOTING.md with common issues:
+  - [ ] API key validation errors
+  - [ ] MCP connection issues
+  - [ ] Rate limiting
+  - [ ] Model availability
+- [ ] Create SECURITY.md documenting:
+  - [ ] API key storage (encrypted at rest in Obsidian)
+  - [ ] What data is sent to Claude/providers
+  - [ ] Privacy considerations
+  - [ ] How to report security issues
+
+## 12.5 Pre-Release Checklist
+- [ ] Test on Obsidian desktop (macOS, Windows, Linux)
+- [ ] Test on mobile if applicable
+- [ ] All features working as documented
+- [ ] No console errors or warnings
+- [ ] Performance acceptable (no memory leaks, lag)
+- [ ] API error handling works smoothly
+- [ ] Settings persist correctly across restarts
+- [ ] Chat history persists correctly
+- [ ] All icons render correctly
+- [ ] Dark and light theme support verified
+
+---
+
+# Phase 13: Code Quality & Refactoring
+
+Improve code maintainability, performance, and developer experience.
+
+## 13.1 Linting & Code Standards
+- [ ] Set up ESLint with Obsidian config:
+  - [ ] Already configured, verify rules in `.eslintrc`
+  - [ ] Run `npm run lint` to check all files
+  - [ ] Fix all linting errors
+  - [ ] Add pre-commit hook to run linter
+- [ ] TypeScript strict mode:
+  - [ ] Enable `strict: true` in `tsconfig.json`
+  - [ ] Fix all type errors
+  - [ ] Add explicit types to all functions
+  - [ ] No `any` types except where necessary
+- [ ] Code formatting:
+  - [ ] Set up Prettier configuration
+  - [ ] Format all files consistently
+  - [ ] Add pre-commit hook for formatting
+
+## 13.2 Testing
+- [ ] Set up Jest for unit testing
+- [ ] Write tests for:
+  - [ ] API client functionality
+  - [ ] Message history persistence
+  - [ ] Vault context extraction
+  - [ ] Provider abstraction layer
+- [ ] Set up integration tests for:
+  - [ ] Chat flow (send message → receive response)
+  - [ ] Settings persistence
+  - [ ] Error handling
+- [ ] Aim for 70%+ code coverage
+
+## 13.3 Performance Optimization
+- [ ] Profile startup time
+- [ ] Optimize message rendering for large conversations
+- [ ] Lazy load provider modules
+- [ ] Implement message pagination (load older messages on demand)
+- [ ] Cache vault search results
+- [ ] Optimize context building for large vaults
+
+## 13.4 Code Organization & Refactoring
+- [ ] Extract constants to `constants.ts`:
+  - [ ] API endpoints per provider
+  - [ ] Model IDs and configurations
+  - [ ] UI strings and labels
+  - [ ] Timeout values
+- [ ] Create utility functions for:
+  - [ ] Token counting (per provider)
+  - [ ] Message formatting
+  - [ ] Error mapping to user messages
+  - [ ] API response parsing
+- [ ] Separate concerns:
+  - [ ] Move UI logic from ChatView into smaller components
+  - [ ] Extract message rendering into MessageRenderer class
+  - [ ] Create separate settings manager class
+  - [ ] Move all provider logic to provider modules
+
+## 13.5 Documentation Standards
+- [ ] Add JSDoc comments to all public functions:
+  ```typescript
+  /**
+   * Send a message to the selected AI provider
+   * @param messages - Array of chat messages
+   * @param systemPrompt - System prompt for the model
+   * @param onChunk - Callback for streaming chunks
+   * @returns Promise<void>
+   */
+  async sendMessage(...) { }
+  ```
+- [ ] Add architecture documentation in `docs/ARCHITECTURE.md`:
+  - [ ] Overview of plugin structure
+  - [ ] Provider abstraction design
+  - [ ] Message flow diagram
+  - [ ] State management approach
+  - [ ] Extension points for developers
+- [ ] Add contribution guide in `CONTRIBUTING.md`:
+  - [ ] Development setup
+  - [ ] Running tests
+  - [ ] Code style requirements
+  - [ ] PR process
+  - [ ] How to add new providers
+
+## 13.6 Dependency Management
+- [ ] Audit dependencies for security issues
+- [ ] Update to latest stable versions
+- [ ] Remove unused dependencies
+- [ ] Document all dependencies and their purpose
+- [ ] Minimize bundle size (target < 500KB)
+
+---
+
+# Implementation Timeline Summary
+
+## Completed (v1.0)
+- Project setup and architecture
+- API key authentication
+- Chat interface with vault context
+- Basic commands (summarize, explain, expand)
+- Settings UI
+- Conversation persistence
+- MCP support
+
+## In Progress / MVP (v1.1)
+- Message action buttons (copy, insert, append, replace)
+
+## Coming Soon (v1.2-v1.3)
+- Save as note
+- Vault search
+- Note references
+- Slash commands
+
+## Future (v2.0+)
+- Multi-provider support (OpenAI, Grok, others)
+- Diff view for edits
+- Context menu integration
+- Advanced UI features
+
+## Release & Polish (ongoing)
+- Code quality & refactoring
+- Testing & documentation
+- Performance optimization
+- Community plugin submission
