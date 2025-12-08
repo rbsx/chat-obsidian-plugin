@@ -139,12 +139,17 @@ npm test
 
 ## Release checklist
 
-1) Bump version in `package.json` (which syncs `manifest.json`/`versions.json` via `npm version`).
+1) `npm version patch|minor|major` (bumps `package.json` and syncs `manifest.json`/`versions.json` via `npm run version`).
 2) `npm install` (if needed) then `npm run build` to generate `main.js`.
 3) Verify release artifacts at repo root: `manifest.json`, `main.js`, `styles.css` (if present).
 4) Update `CHANGELOG.md` with notable changes.
-5) Create a GitHub release using the exact version tag (no leading `v`) and attach `manifest.json`, `main.js`, `styles.css`.
+5) Push the tag (`git push && git push --tags`); the release workflow will build and attach `manifest.json`, `main.js`, `styles.css` to the GitHub release (tag must match `x.y.z`, no leading `v`).
 6) Review `SECURITY.md` and ensure privacy notes are current.
+
+## Automation
+
+- CI (`.github/workflows/ci.yml`): runs `npm test` (lint + unit + build) on pushes to `main` and all pull requests.
+- Release (`.github/workflows/release.yml`): triggers on version tags like `1.2.3`, builds, and uploads `manifest.json`, `main.js`, and `styles.css` to the GitHub release.
 
 ## Troubleshooting
 
