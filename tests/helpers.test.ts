@@ -1,4 +1,4 @@
-import assert from 'node:assert';
+import * as assert from 'node:assert';
 import { TRUNCATION_MESSAGE } from '../src/utils/constants';
 import {
 	truncateContent,

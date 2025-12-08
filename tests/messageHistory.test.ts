@@ -1,4 +1,4 @@
-import assert from 'node:assert';
+import * as assert from 'node:assert';
 import { MessageHistoryService } from '../src/services/messageHistory';
 import type { PluginData } from '../src/types';
 
