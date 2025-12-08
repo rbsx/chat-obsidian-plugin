@@ -219,7 +219,8 @@ export class ChatView extends ItemView {
 		const avatarEl = messageEl.createDiv({ cls: 'claude-message-avatar' });
 		setIcon(avatarEl, message.role === 'user' ? 'user' : 'bot');
 
-		const contentEl = messageEl.createDiv({ cls: 'claude-message-content' });
+		const bodyEl = messageEl.createDiv({ cls: 'claude-message-body' });
+		const contentEl = bodyEl.createDiv({ cls: 'claude-message-content' });
 
 		if (message.error) {
 			contentEl.addClass('claude-message-error');
@@ -235,7 +236,11 @@ export class ChatView extends ItemView {
 			);
 		}
 
-		const metaEl = messageEl.createDiv({ cls: 'claude-message-meta' });
+		if (message.role === 'assistant' && !message.error) {
+			this.addAssistantActions(contentEl, message.content);
+		}
+
+		const metaEl = bodyEl.createDiv({ cls: 'claude-message-meta' });
 		metaEl.createSpan({ text: formatTimestamp(message.timestamp) });
 
 		if (message.contextNotes && message.contextNotes.length > 0) {
@@ -243,51 +248,6 @@ export class ChatView extends ItemView {
 				cls: 'claude-context-badge',
 				text: `Context: ${message.contextNotes.join(', ')}`,
 			});
-		}
-
-		// Add action buttons for assistant messages
-		if (message.role === 'assistant' && !message.error) {
-			const actionsEl = messageEl.createDiv({ cls: 'claude-message-actions' });
-
-			const addActionButton = (
-				icon: string,
-				label: string,
-				onClick: () => void | Promise<void>
-			): void => {
-				const btn = actionsEl.createEl('button', {
-					cls: 'claude-message-action-btn',
-					attr: { 'aria-label': label, title: label },
-				});
-				setIcon(btn, icon);
-				btn.addEventListener('click', () => {
-					void onClick();
-				});
-			};
-
-			// Copy button
-			addActionButton('copy', 'Copy message', () => {
-				navigator.clipboard.writeText(message.content).then(() => {
-					new Notice('Copied to clipboard!');
-				});
-			});
-
-			// Insert at cursor
-			addActionButton('corner-down-left', 'Insert at cursor', () =>
-				this.insertAtCursor(message.content)
-			);
-
-			// Replace selection (only show when a selection exists)
-			const hasSelection = !!this.getActiveEditor()?.getSelection();
-			if (hasSelection) {
-				addActionButton('arrow-left-right', 'Replace selection', () =>
-					this.replaceSelection(message.content)
-				);
-			}
-
-			// Append to end of note
-			addActionButton('file-plus', 'Append to note', () =>
-				this.appendToNote(message.content)
-			);
 		}
 	}
 
@@ -433,7 +393,8 @@ export class ChatView extends ItemView {
 		const avatarEl = messageEl.createDiv({ cls: 'claude-message-avatar' });
 		setIcon(avatarEl, 'bot');
 
-		const contentEl = messageEl.createDiv({ cls: 'claude-message-content' });
+		const bodyEl = messageEl.createDiv({ cls: 'claude-message-body' });
+		const contentEl = bodyEl.createDiv({ cls: 'claude-message-content' });
 		contentEl.createDiv({ cls: 'claude-typing-indicator' });
 
 		return messageEl;
@@ -456,17 +417,75 @@ export class ChatView extends ItemView {
 
 		this.currentStreamingMessage.removeClass('claude-message-streaming');
 
-		const contentEl = this.currentStreamingMessage.querySelector('.claude-message-content');
+		const contentEl = this.currentStreamingMessage.querySelector(
+			'.claude-message-content'
+		) as HTMLElement | null;
 		if (contentEl) {
 			contentEl.empty();
-			MarkdownRenderer.render(this.app, content, contentEl as HTMLElement, '', this);
+			MarkdownRenderer.render(this.app, content, contentEl, '', this);
+			this.addAssistantActions(contentEl, content);
 		}
 
 		// Add timestamp
-		const metaEl = this.currentStreamingMessage.createDiv({ cls: 'claude-message-meta' });
+		const bodyEl = this.currentStreamingMessage.querySelector(
+			'.claude-message-body'
+		) as HTMLElement | null;
+
+		const metaEl =
+			(bodyEl?.querySelector('.claude-message-meta') as HTMLElement | null) ||
+			bodyEl?.createDiv({ cls: 'claude-message-meta' }) ||
+			this.currentStreamingMessage.createDiv({ cls: 'claude-message-meta' });
+		metaEl.empty();
 		metaEl.createSpan({ text: formatTimestamp(Date.now()) });
 
 		this.scrollToBottom();
+	}
+
+	private addAssistantActions(contentEl: HTMLElement, messageContent: string): void {
+		contentEl.addClass('claude-message-content-with-actions');
+
+		// Avoid duplicating action groups on streamed messages
+		if (contentEl.querySelector('.claude-message-actions')) {
+			return;
+		}
+
+		const actionsEl = contentEl.createDiv({ cls: 'claude-message-actions' });
+
+		const addActionButton = (
+			icon: string,
+			label: string,
+			onClick: () => void | Promise<void>
+		): void => {
+			const btn = actionsEl.createEl('button', {
+				cls: 'claude-message-action-btn',
+				attr: { 'aria-label': label, title: label },
+			});
+			setIcon(btn, icon);
+			btn.addEventListener('click', () => {
+				void onClick();
+			});
+		};
+
+		addActionButton('copy', 'Copy message', () => {
+			navigator.clipboard.writeText(messageContent).then(() => {
+				new Notice('Copied to clipboard!');
+			});
+		});
+
+		addActionButton('corner-down-left', 'Insert at cursor', () =>
+			this.insertAtCursor(messageContent)
+		);
+
+		const hasSelection = !!this.getActiveEditor()?.getSelection();
+		if (hasSelection) {
+			addActionButton('arrow-left-right', 'Replace selection', () =>
+				this.replaceSelection(messageContent)
+			);
+		}
+
+		addActionButton('file-plus', 'Append to note', () =>
+			this.appendToNote(messageContent)
+		);
 	}
 
 	private handleError(error: Error): void {
