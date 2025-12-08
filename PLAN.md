@@ -11,6 +11,7 @@
 - [x] Replace selection when text is highlighted; hide option otherwise.
 - [x] Append response to end of active note with `---` separator.
 - [x] Action feedback (toasts/notices) for insert/replace/append.
+- [ ] Append to note uses only the selected portion of a message when text is highlighted in the chat bubble.
 
 ### v1.2 Save as new note
 - [ ] "Save as note" button; prompt suggested title from first line.

@@ -455,7 +455,7 @@ export class ChatView extends ItemView {
 			icon: string,
 			label: string,
 			onClick: () => void | Promise<void>
-		): void => {
+		): HTMLButtonElement => {
 			const btn = actionsEl.createEl('button', {
 				cls: 'claude-message-action-btn',
 				attr: { 'aria-label': label, title: label },
@@ -464,6 +464,7 @@ export class ChatView extends ItemView {
 			btn.addEventListener('click', () => {
 				void onClick();
 			});
+			return btn;
 		};
 
 		addActionButton('copy', 'Copy message', () => {
@@ -483,9 +484,35 @@ export class ChatView extends ItemView {
 			);
 		}
 
-		addActionButton('file-plus', 'Append to note', () =>
-			this.appendToNote(messageContent)
+		const appendBtn = addActionButton('file-plus', 'Append to note', () =>
+			this.appendToNote(this.getSelectedMessageText(contentEl, messageContent))
 		);
+		appendBtn.addEventListener('mousedown', (event) => {
+			// Preserve selection inside the message content when clicking the button
+			event.preventDefault();
+		});
+	}
+
+	private getSelectedMessageText(contentEl: HTMLElement, fallback: string): string {
+		const selection = window.getSelection();
+		if (!selection || selection.isCollapsed) {
+			return fallback;
+		}
+
+		const anchorNode = selection.anchorNode;
+		const focusNode = selection.focusNode;
+		if (!anchorNode || !focusNode) {
+			return fallback;
+		}
+
+		const selectionWithinContent =
+			contentEl.contains(anchorNode) && contentEl.contains(focusNode);
+		if (!selectionWithinContent) {
+			return fallback;
+		}
+
+		const selectedText = selection.toString().trim();
+		return selectedText || fallback;
 	}
 
 	private handleError(error: Error): void {
