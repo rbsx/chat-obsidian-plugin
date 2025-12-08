@@ -13,6 +13,16 @@
 - **Bundler: esbuild** (required for this sample - `esbuild.config.mjs` and build scripts depend on it). Alternative bundlers like Rollup or webpack are acceptable for other projects if they bundle all external dependencies into `main.js`.
 - Types: `obsidian` type definitions.
 
+## Branch naming (for agents)
+
+- Base every branch off `master`.
+- Name branches after roadmap items in `PLAN.md`: include the release/section and a short slug. Examples:
+  - `plan-v1-2-save-note`
+  - `plan-v1-3-vault-search`
+  - `ops-release-checklist`
+- If multiple iterations are needed, add a suffix: `plan-v1-2-save-note-2`.
+- Avoid random adjectives/animals; keep names human-recognizable and tied to the plan entry being delivered.
+
 **Note**: This sample project has specific technical dependencies on npm and esbuild. If you're creating a plugin from scratch, you can choose different tools, but you'll need to replace the build configuration accordingly.
 
 ### Install

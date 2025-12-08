@@ -5,6 +5,7 @@
 - [x] v1.1 action: Copy assistant message to clipboard (with feedback).
 
 ## Roadmap (single list, by release)
+> Branch naming: when working on an item below, create a branch from `master` named `plan-<version>-<slug>` (e.g., `plan-v1-2-save-note`, `plan-v1-3-vault-search`). For ops/docs tasks use `ops-<slug>` (e.g., `ops-release-checklist`). Use numeric suffixes only if you need multiple iterations (e.g., `plan-v1-2-save-note-2`).
 ### v1.1 Message actions (remaining)
 - [x] Insert response at cursor; notice when no active editor; preserve markdown.
 - [x] Replace selection when text is highlighted; hide option otherwise.
