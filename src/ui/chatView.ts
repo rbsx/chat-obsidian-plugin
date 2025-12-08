@@ -1,4 +1,11 @@
-import { ItemView, WorkspaceLeaf, MarkdownRenderer, Notice, setIcon } from 'obsidian';
+import {
+	ItemView,
+	WorkspaceLeaf,
+	MarkdownRenderer,
+	Notice,
+	setIcon,
+	MarkdownView,
+} from 'obsidian';
 import { VIEW_TYPE_CHAT } from '../utils/constants';
 import { ChatMessage, VaultContext } from '../types';
 import { formatTimestamp, generateId } from '../utils/helpers';
@@ -242,17 +249,45 @@ export class ChatView extends ItemView {
 		if (message.role === 'assistant' && !message.error) {
 			const actionsEl = messageEl.createDiv({ cls: 'claude-message-actions' });
 
+			const addActionButton = (
+				icon: string,
+				label: string,
+				onClick: () => void | Promise<void>
+			): void => {
+				const btn = actionsEl.createEl('button', {
+					cls: 'claude-message-action-btn',
+					attr: { 'aria-label': label, title: label },
+				});
+				setIcon(btn, icon);
+				btn.addEventListener('click', () => {
+					void onClick();
+				});
+			};
+
 			// Copy button
-			const copyBtn = actionsEl.createEl('button', {
-				cls: 'claude-message-action-btn',
-				attr: { 'aria-label': 'Copy message' },
-			});
-			setIcon(copyBtn, 'copy');
-			copyBtn.addEventListener('click', () => {
+			addActionButton('copy', 'Copy message', () => {
 				navigator.clipboard.writeText(message.content).then(() => {
 					new Notice('Copied to clipboard!');
 				});
 			});
+
+			// Insert at cursor
+			addActionButton('corner-down-left', 'Insert at cursor', () =>
+				this.insertAtCursor(message.content)
+			);
+
+			// Replace selection (only show when a selection exists)
+			const hasSelection = !!this.getActiveEditor()?.getSelection();
+			if (hasSelection) {
+				addActionButton('arrow-left-right', 'Replace selection', () =>
+					this.replaceSelection(message.content)
+				);
+			}
+
+			// Append to end of note
+			addActionButton('file-plus', 'Append to note', () =>
+				this.appendToNote(message.content)
+			);
 		}
 	}
 
@@ -461,6 +496,51 @@ export class ChatView extends ItemView {
 		this.scrollToBottom();
 
 		new Notice(`Claude error: ${error.message}`);
+	}
+
+	private getActiveEditor() {
+		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+		return view?.editor ?? null;
+	}
+
+	private insertAtCursor(content: string): void {
+		const editor = this.getActiveEditor();
+		if (!editor) {
+			new Notice('Open a note to insert text.');
+			return;
+		}
+
+		const cursor = editor.getCursor();
+		editor.replaceRange(content, cursor);
+		new Notice('Inserted response at cursor.');
+	}
+
+	private replaceSelection(content: string): void {
+		const editor = this.getActiveEditor();
+		if (!editor) {
+			new Notice('Open a note to replace text.');
+			return;
+		}
+
+		const selection = editor.getSelection();
+		if (!selection) {
+			new Notice('Select text to replace first.');
+			return;
+		}
+
+		editor.replaceSelection(content);
+		new Notice('Replaced selection with response.');
+	}
+
+	private async appendToNote(content: string): Promise<void> {
+		const file = this.app.workspace.getActiveFile();
+		if (!file) {
+			new Notice('Open a note to append the response.');
+			return;
+		}
+
+		await this.app.vault.append(file, `\n\n---\n\n${content}`);
+		new Notice('Appended response to note.');
 	}
 
 	private scrollToBottom(): void {

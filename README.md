@@ -48,6 +48,30 @@ Alternatively, go to **Settings → Claude AI** and enter your API key there.
 6. Restart Claude Desktop
 7. Enable MCP in the plugin settings
 
+### Provider support
+
+- **Anthropic API**: Direct API key connection (default). Models are pulled dynamically when possible.
+- **Claude Desktop (MCP)**: Local connection through Claude Desktop using the MCP server snippet provided in Settings. No vault data leaves your device beyond what you send in chat.
+- Other providers: Not yet supported; planned under the roadmap’s multi-provider work.
+
+### MCP configuration snippet (example)
+
+Add this to your Claude Desktop MCP `servers` config (adjust the path to your vault and plugin):
+
+```json
+{
+  "servers": [
+    {
+      "name": "obsidian-claude",
+      "command": "node",
+      "args": [
+        "/path/to/your/vault/.obsidian/plugins/obsidian-claude/main.js"
+      ]
+    }
+  ]
+}
+```
+
 ## Usage
 
 ### Opening the Chat
@@ -104,7 +128,34 @@ npm run build
 
 # Watch mode for development
 npm run dev
+
+# Lint
+npm run lint
+
+# Unit tests + build smoke
+npm run test:unit
+npm test
 ```
+
+## Release checklist
+
+1) Bump version in `package.json` (which syncs `manifest.json`/`versions.json` via `npm version`).
+2) `npm install` (if needed) then `npm run build` to generate `main.js`.
+3) Verify release artifacts at repo root: `manifest.json`, `main.js`, `styles.css` (if present).
+4) Update `CHANGELOG.md` with notable changes.
+5) Create a GitHub release using the exact version tag (no leading `v`) and attach `manifest.json`, `main.js`, `styles.css`.
+6) Review `SECURITY.md` and ensure privacy notes are current.
+
+## Troubleshooting
+
+- **Missing API key**: Set a valid Anthropic key in **Settings → Claude AI** or switch to MCP.
+- **No active editor**: Insert/replace/append actions need an open note; open a markdown file first.
+- **MCP connection fails**: Restart Claude Desktop after updating the MCP config; ensure the server block matches the settings snippet.
+- **Build errors**: Run `npm install` to refresh dependencies, then `npm run build` for a clean bundle.
+
+## Security
+
+See `SECURITY.md` for how we handle vault data and how to report vulnerabilities.
 
 ## License
 
