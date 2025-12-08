@@ -63,9 +63,23 @@ export function isValidApiKey(apiKey: string): boolean {
 }
 
 export function getConversationTitle(firstMessage: string): string {
-	const cleaned = firstMessage.replace(/\n/g, ' ').trim();
-	if (cleaned.length > 40) {
-		return cleaned.substring(0, 37) + '...';
+	const maxLength = 46;
+
+	// Prefer first markdown heading if present
+	const headingMatch = firstMessage.match(/^#\s+(.+)$/m);
+	if (headingMatch) {
+		return headingMatch[1].trim();
 	}
-	return cleaned || 'New Conversation';
+
+	// Fall back to first line
+	const firstLine = firstMessage.split('\n')[0].trim();
+	if (!firstLine) {
+		return 'New Conversation';
+	}
+
+	if (firstLine.length > maxLength) {
+		return firstLine.substring(0, maxLength - 3) + '...';
+	}
+
+	return firstLine;
 }

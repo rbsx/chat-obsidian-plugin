@@ -110,7 +110,7 @@ export class MCPClient {
 		}
 	}
 
-	async handleSearchVault(query: string, limit: number = 10): Promise<MCPToolResult> {
+	async handleSearchVault(query: string, limit = 10): Promise<MCPToolResult> {
 		try {
 			const files = this.app.vault.getMarkdownFiles();
 			const results: Array<{ path: string; excerpt: string }> = [];

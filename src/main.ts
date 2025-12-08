@@ -1,6 +1,6 @@
 import { Plugin, WorkspaceLeaf, Notice } from 'obsidian';
 import { ClaudePluginSettings, PluginData } from './types';
-import { DEFAULT_SETTINGS, VIEW_TYPE_CHAT } from './utils/constants';
+import { VIEW_TYPE_CHAT } from './utils/constants';
 import { migratePluginData } from './settings/settings';
 import { ClaudeSettingTab } from './settings/settingsTab';
 import { ClaudeClient } from './api/claudeClient';
@@ -153,18 +153,12 @@ export default class ClaudePlugin extends Plugin {
 			id: 'ask-about-note',
 			name: 'Ask about current note',
 			editorCallback: async (editor) => {
-				const selection = editor.getSelection();
-				const content = selection || 'this note';
+				const selection = editor.getSelection().trim();
+				const prompt = selection
+					? `Please help with this selection from the note:\n\n${selection}`
+					: 'Please help with this note.';
 
-				await this.activateChatView();
-
-				// Get the chat view and trigger a message
-				const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_CHAT);
-				if (leaves.length > 0) {
-					const view = leaves[0].view as ChatView;
-					// Set prompt in view
-					new Notice('Opened chat - type your question about the note');
-				}
+				await this.quickAction(prompt);
 			},
 		});
 

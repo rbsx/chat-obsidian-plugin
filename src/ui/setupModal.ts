@@ -5,7 +5,7 @@ import type ClaudePlugin from '../main';
 export class SetupModal extends Modal {
 	private plugin: ClaudePlugin;
 	private step: 'welcome' | 'api' | 'mcp' | 'complete' = 'welcome';
-	private apiKeyInput: string = '';
+	private apiKeyInput = '';
 
 	constructor(app: App, plugin: ClaudePlugin) {
 		super(app);

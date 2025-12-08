@@ -7,7 +7,7 @@ import {
 	MarkdownView,
 } from 'obsidian';
 import { VIEW_TYPE_CHAT } from '../utils/constants';
-import { ChatMessage, VaultContext } from '../types';
+import { ChatMessage } from '../types';
 import { formatTimestamp, generateId } from '../utils/helpers';
 import type ClaudePlugin from '../main';
 
@@ -69,7 +69,7 @@ export class ChatView extends ItemView {
 	private renderHeader(container: HTMLElement): void {
 		const titleEl = container.createDiv({ cls: 'claude-chat-title' });
 
-		const title = titleEl.createSpan({ text: 'Claude' });
+		titleEl.createSpan({ text: 'Claude' });
 
 		const modelBadge = titleEl.createSpan({ cls: 'claude-model-badge' });
 		modelBadge.textContent = this.plugin.settings.model.split('-').slice(0, 2).join(' ');
@@ -344,7 +344,7 @@ export class ChatView extends ItemView {
 		this.scrollToBottom();
 
 		// Create placeholder for assistant message
-		const assistantMessage = this.plugin.messageHistory.addMessage({
+		this.plugin.messageHistory.addMessage({
 			role: 'assistant',
 			content: '',
 		});
